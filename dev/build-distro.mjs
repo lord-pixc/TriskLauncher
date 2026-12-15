@@ -6,6 +6,9 @@
 //   [-- --port 8080]
 //   [-- --server host:puerto]                              → servidor de Minecraft (por defecto localhost:25565)
 //   [-- --url https://dominio/trisk]                       → URL pública donde se va a servir dev/repo
+//   [-- --update]                                          → reemplaza cada mod por su versión más nueva
+//                                                            en Modrinth que de verdad acepte esa versión de MC
+//   [-- --keep litematica --keep sodium]                   → con --update, no tocar esos mods (id de Fabric)
 //
 // Con --mods: cada *.jar entra como mod obligatorio y cada *.jar.disabled como mod opcional
 // apagado (se puede activar desde Ajustes → Mods).
@@ -28,6 +31,8 @@ const { values: args } = parseArgs({
         port: { type: 'string', default: '8080' },
         server: { type: 'string', default: 'localhost:25565' },
         url: { type: 'string' },
+        update: { type: 'boolean', default: false },
+        keep: { type: 'string', multiple: true, default: [] },
     },
 })
 const base = (args.url ?? `http://localhost:${args.port}`).replace(/\/+$/, '')
@@ -62,15 +67,153 @@ async function readMods(source) {
         .map(e => ({ file: basename(e.entryName), data: e.getData() }))
 }
 
-// Nombre legible desde fabric.mod.json (si existe).
-function modName(data, fallback) {
+// fabric.mod.json del jar (o null).
+function modJson(data) {
     try {
         const entry = new AdmZip(data).getEntry('fabric.mod.json')
-        const json = JSON.parse(entry.getData().toString('utf8').replace(/[\r\n\t]+/g, ' '))
-        return json.name ? `${json.name} ${json.version ?? ''}`.trim() : fallback
+        return JSON.parse(entry.getData().toString('utf8').replace(/[\r\n\t]+/g, ' '))
     } catch {
-        return fallback
+        return null
     }
+}
+
+// id, versiones que aporta (incluye provides y jars anidados), depends y breaks.
+function modInfo(data) {
+    const json = modJson(data)
+    if (!json?.id) return null
+    const provided = new Map([[json.id, json.version], ...(json.provides ?? []).map(p => [p, json.version])])
+    if (json.jars?.length) {
+        const zip = new AdmZip(data)
+        for (const { file } of json.jars) {
+            const sub = zip.getEntry(file) && modInfo(zip.getEntry(file).getData())
+            if (sub) for (const [k, v] of sub.provided) if (!provided.has(k)) provided.set(k, v)
+        }
+    }
+    return { id: json.id, provided, depends: json.depends ?? {}, breaks: json.breaks ?? {} }
+}
+
+// Nombre legible desde fabric.mod.json (si existe).
+function modName(data, fallback) {
+    const json = modJson(data)
+    return json?.name ? `${json.name} ${json.version ?? ''}`.trim() : fallback
+}
+
+// ¿La versión `v` cumple el predicado de Fabric (string o lista)? Cubre lo que usan los mods:
+// *, 1.21, =1.21, >=1.21, <1.21.2, ~1.21, ^1.21, 1.21.x, varios separados por espacio (Y) y listas (O).
+function versionMatches(v, predicate) {
+    if (predicate == null) return true
+    if (Array.isArray(predicate)) return predicate.some(p => versionMatches(v, p))
+    const nums = s => String(s).split(/[-+]/)[0].split('.').map(n => parseInt(n, 10) || 0)
+    const cmp = (a, b) => {
+        const x = nums(a), y = nums(b)
+        for (let i = 0; i < Math.max(x.length, y.length); i++) {
+            const d = (x[i] || 0) - (y[i] || 0)
+            if (d) return Math.sign(d)
+        }
+        return 0
+    }
+    return predicate.trim().split(/\s+/).every(term => {
+        if (term === '*' || term === '') return true
+        const [, op, ver] = term.match(/^(>=|<=|>|<|=|~|\^)?(.*)$/)
+        if (/(^|\.)[xX*](\.|$)/.test(ver)) {
+            const fixed = ver.split('.').filter(p => !/^[xX*]$/.test(p)).join('.')
+            const parts = nums(fixed)
+            return nums(v).slice(0, parts.length).every((n, i) => n === parts[i])
+        }
+        const c = cmp(v, ver)
+        switch (op) {
+            case '>=': return c >= 0
+            case '<=': return c <= 0
+            case '>': return c > 0
+            case '<': return c < 0
+            case '~': { const p = nums(ver); return c >= 0 && nums(v)[0] === p[0] && (nums(v)[1] || 0) === (p[1] || 0) }
+            case '^': return c >= 0 && nums(v)[0] === nums(ver)[0]
+            default: return c === 0
+        }
+    })
+}
+
+// Para cada mod, busca en Modrinth (por hash) la versión más nueva para `mc` y la usa solo si su
+// fabric.mod.json acepta `mc`. Devuelve la lista nueva y un resumen.
+async function updateMods(mods, mc, builtin) {
+    const sha1 = d => createHash('sha1').update(d).digest('hex')
+    const post = async (path, body) => {
+        const res = await fetch(`https://api.modrinth.com/v2/${path}`, {
+            method: 'POST',
+            headers: { 'User-Agent': 'TriskLauncher-dev', 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+        })
+        if (!res.ok) throw new Error(`${res.status} en Modrinth ${path}`)
+        return res.json()
+    }
+    const hashes = mods.map(m => sha1(m.data))
+    const current = await post('version_files', { hashes, algorithm: 'sha1' })
+    const latest = await post('version_files/update', { hashes, algorithm: 'sha1', loaders: ['fabric'], game_versions: [mc] })
+    const out = []
+    const log = { updated: 0, kept: 0, unknown: 0 }
+    for (const [i, mod] of mods.entries()) {
+        const now = current[hashes[i]], next = latest[hashes[i]]
+        if (!now) { log.unknown++; out.push(mod); continue }
+        if (args.keep.includes(modJson(mod.data)?.id)) { console.log(`  · ${mod.file}: fijo por --keep`); log.kept++; out.push(mod); continue }
+        if (!next || next.id === now.id) { log.kept++; out.push(mod); continue }
+        const file = next.files.find(f => f.primary) ?? next.files[0]
+        const data = await get(file.url, 'bin')
+        if (sha1(data) !== file.hashes.sha1) throw new Error(`Hash distinto al bajar ${file.filename}`)
+        const wants = modJson(data)?.depends?.minecraft
+        if (!versionMatches(mc, wants)) {
+            console.log(`  = ${mod.file}: la nueva (${file.filename}) pide minecraft ${JSON.stringify(wants)}, me quedo con la actual`)
+            log.kept++; out.push(mod); continue
+        }
+        const disabled = mod.file.endsWith('.disabled')
+        console.log(`  ↑ ${mod.file} → ${file.filename}`)
+        log.updated++
+        out.push({ file: file.filename + (disabled ? '.disabled' : ''), data, previous: mod })
+    }
+
+    // Segunda pasada: con el conjunto final, cada mod tiene que tener sus dependencias y no chocar
+    // (breaks). Si un mod actualizado falla, o un mod falla por culpa de uno actualizado, ese vuelve
+    // a su versión anterior. Se repite hasta que no haya más cambios.
+    const infos = new Map()
+    const info = m => { if (!infos.has(m)) infos.set(m, modInfo(m.data)); return infos.get(m) }
+    for (let changed = true; changed;) {
+        changed = false
+        const env = new Map(Object.entries(builtin))
+        const providers = new Map()
+        // Si varios mods traen la misma librería, Fabric usa la versión más nueva.
+        for (const m of out) {
+            for (const [k, v] of info(m)?.provided ?? []) {
+                if (env.has(k) && !versionMatches(v, `>${env.get(k)}`)) continue
+                env.set(k, v); providers.set(k, m)
+            }
+        }
+        if (env.has('fabric-api') && !env.has('fabric')) env.set('fabric', env.get('fabric-api'))
+        const revert = (m, why) => {
+            const i = out.indexOf(m)
+            if (i < 0 || !m.previous) return
+            console.log(`  ↩ ${m.file} vuelve a ${m.previous.file}: ${why}`)
+            out[i] = m.previous
+            log.updated--; log.kept++
+            changed = true
+        }
+        for (const m of [...out]) {
+            const mi = info(m)
+            if (!mi) continue
+            const problems = [
+                ...Object.entries(mi.depends).filter(([id, p]) => !env.has(id) || !versionMatches(env.get(id), p))
+                    .map(([id, p]) => [id, `necesita ${id} ${JSON.stringify(p)} y hay ${env.get(id) ?? 'nada'}`]),
+                ...Object.entries(mi.breaks).filter(([id, p]) => env.has(id) && versionMatches(env.get(id), p))
+                    .map(([id, p]) => [id, `choca con ${id} ${env.get(id)}`]),
+            ]
+            for (const [id, why] of problems) {
+                if (m.previous) { revert(m, why); break }
+                const culprit = providers.get(id)
+                if (culprit?.previous) revert(culprit, `${mi.id} ${why}`)
+            }
+            if (changed) break
+        }
+    }
+    console.log(`Mods: ${log.updated} actualizados, ${log.kept} ya al día o sin versión compatible, ${log.unknown} fuera de Modrinth (sin tocar)`)
+    return out
 }
 
 await rm(repo, { recursive: true, force: true })
@@ -79,10 +222,19 @@ await mkdir(repo, { recursive: true })
 const modules = []
 let mc = args.mc
 let summary
+const loader = (await get('https://meta.fabricmc.net/v2/versions/loader')).find(l => l.stable).version
+async function javaFor(mc) {
+    const manifest = await get('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json')
+    const mcEntry = manifest.versions.find(v => v.id === mc)
+    if (!mcEntry) throw new Error(`Mojang no conoce la versión ${mc}`)
+    return (await get(mcEntry.url)).javaVersion?.majorVersion ?? 21
+}
+let javaMajor = mc ? await javaFor(mc) : null
 
 if (args.mods) {
-    const mods = (await readMods(args.mods)).sort((a, b) => a.file.localeCompare(b.file))
+    let mods = (await readMods(args.mods)).sort((a, b) => a.file.localeCompare(b.file))
     if (mods.length === 0) throw new Error(`No encontré mods (.jar) en ${args.mods}`)
+    if (args.update) mods = (await updateMods(mods, mc, { minecraft: mc, java: String(javaMajor), fabricloader: loader })).sort((a, b) => a.file.localeCompare(b.file))
     const usedIds = new Set()
     for (const { file, data } of mods) {
         const disabled = file.endsWith('.disabled')
@@ -119,14 +271,8 @@ if (args.mods) {
     summary = `Carpet ${carpet.version_number}`
 }
 
-const loader = (await get('https://meta.fabricmc.net/v2/versions/loader')).find(l => l.stable).version
+javaMajor ??= await javaFor(mc)
 const profile = await get(`https://meta.fabricmc.net/v2/versions/loader/${mc}/${loader}/profile/json`)
-
-// Java que pide Mojang para esa versión.
-const manifest = await get('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json')
-const mcEntry = manifest.versions.find(v => v.id === mc)
-if (!mcEntry) throw new Error(`Mojang no conoce la versión ${mc}`)
-const javaMajor = (await get(mcEntry.url)).javaVersion?.majorVersion ?? 21
 
 console.log(`Minecraft ${mc} · Fabric Loader ${loader} · ${summary} · Java ${javaMajor}`)
 
