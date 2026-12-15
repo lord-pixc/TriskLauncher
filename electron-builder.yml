@@ -1,8 +1,8 @@
-appId: 'helioslauncher'
-productName: 'Helios Launcher'
+appId: 'trisklauncher'
+productName: 'Trisk Launcher'
 artifactName: '${productName}-setup-${version}.${ext}'
 
-copyright: 'Copyright © 2018-2026 Daniel Scalzi'
+copyright: 'Copyright © 2026 lord-pixc. Basado en Helios Launcher © Daniel Scalzi'
 
 asar: true
 compression: 'maximum'
@@ -39,10 +39,10 @@ mac:
 # Linux Configuration
 linux: 
   target: 'AppImage'
-  maintainer: 'Daniel Scalzi'
-  vendor: 'Daniel Scalzi'
-  synopsis: 'Modded Minecraft Launcher'
-  description: 'Custom launcher which allows users to join modded servers. All mods, configurations, and updates are handled automatically.'
+  maintainer: 'lord-pixc'
+  vendor: 'lord-pixc'
+  synopsis: 'Launcher del servidor técnico Trisk'
+  description: 'Launcher del servidor técnico Trisk. Descarga Fabric, mods y configuración automáticamente.'
   category: 'Game'
 
 
