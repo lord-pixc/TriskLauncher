@@ -10,7 +10,9 @@ import electron from 'electron'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repo = join(here, 'repo')
-const { values: args } = parseArgs({ options: { port: { type: 'string', default: '8080' } } })
+// Los argumentos que no son --port se pasan a Electron (ej: --remote-debugging-port=9333).
+const { values: args, tokens } = parseArgs({ options: { port: { type: 'string', default: '8080' } }, strict: false, tokens: true })
+const electronArgs = tokens.filter(t => t.kind === 'option' && t.name !== 'port').map(t => t.rawName + (t.value !== undefined ? `=${t.value}` : ''))
 const port = Number(args.port)
 
 if (!existsSync(join(repo, 'distribution.json'))) {
@@ -35,7 +37,7 @@ const server = createServer((req, res) => {
 server.listen(port, '127.0.0.1', () => {
     const url = `http://localhost:${port}/distribution.json`
     console.log(`Distribución de prueba en ${url}`)
-    const app = spawn(electron, ['.'], {
+    const app = spawn(electron, ['.', ...electronArgs], {
         cwd: join(here, '..'),
         stdio: 'inherit',
         env: { ...process.env, TRISK_DISTRO_URL: url },

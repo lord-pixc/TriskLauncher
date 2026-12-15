@@ -436,7 +436,12 @@ document.addEventListener('readystatechange', async () => {
 }, false)
 
 // Actions that must be performed after the distribution index is downloaded.
-ipcRenderer.on('distributionIndexDone', async (event, res) => {
+let distributionIndexHandled = false
+async function onDistributionIndexDone(res) {
+    if(distributionIndexHandled) {
+        return
+    }
+    distributionIndexHandled = true
     if(res) {
         const data = await DistroAPI.getDistribution()
         syncModConfigurations(data)
@@ -454,7 +459,12 @@ ipcRenderer.on('distributionIndexDone', async (event, res) => {
             rscShouldLoad = true
         }
     }
-})
+}
+ipcRenderer.on('distributionIndexDone', (event, res) => onDistributionIndexDone(res))
+// El preloader pudo terminar antes de que este script registrara el listener.
+if(window.distributionIndexResult !== undefined) {
+    onDistributionIndexDone(window.distributionIndexResult)
+}
 
 // Util for development
 async function devModeToggle() {

@@ -39,6 +39,9 @@ function onDistroLoad(data){
             ConfigManager.save()
         }
     }
+    // Se guarda el resultado por si llega antes de que uibinder.js registre su listener
+    // (pasa cuando la distribución carga muy rápido, por ejemplo desde localhost).
+    window.distributionIndexResult = data != null
     ipcRenderer.send('distributionIndexDone', data != null)
 }
 
