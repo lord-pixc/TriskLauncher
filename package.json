@@ -13,6 +13,8 @@
   "main": "index.js",
   "scripts": {
     "start": "electron .",
+    "start:local": "node dev/local.mjs",
+    "distro:local": "node dev/build-distro.mjs",
     "dist": "electron-builder build",
     "dist:win": "npm run dist -- -w",
     "dist:mac": "npm run dist -- -m",

@@ -5,7 +5,10 @@ const ConfigManager = require('./configmanager')
 // Old WesterosCraft url.
 // exports.REMOTE_DISTRO_URL = 'http://mc.westeroscraft.com/WesterosCraftLauncher/distribution.json'
 // TODO: reemplazar por la URL pública del distribution.json en el servidor de Trisk
-exports.REMOTE_DISTRO_URL = 'https://CAMBIAR-DOMINIO/trisk/distribution.json'
+const PROD_DISTRO_URL = 'https://CAMBIAR-DOMINIO/trisk/distribution.json'
+
+// TRISK_DISTRO_URL permite apuntar a otra distribución (npm run start:local usa localhost).
+exports.REMOTE_DISTRO_URL = process.env.TRISK_DISTRO_URL || PROD_DISTRO_URL
 
 const api = new DistributionAPI(
     ConfigManager.getLauncherDirectory(),

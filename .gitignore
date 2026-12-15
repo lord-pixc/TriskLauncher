@@ -3,4 +3,4 @@
 /.vscode/
 /target/
 /logs/
-/dist/
+/dist//dev/repo/
