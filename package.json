@@ -48,5 +48,8 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/lord-pixc/TriskLauncher.git"
+  },
+  "allowScripts": {
+    "electron@39.2.7": true
   }
 }
