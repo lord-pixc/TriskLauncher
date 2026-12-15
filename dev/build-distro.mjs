@@ -46,6 +46,19 @@ const loaderJar = await get(`https://maven.fabricmc.net/net/fabricmc/fabric-load
 const carpetFile = carpet.files.find(f => f.primary) ?? carpet.files[0]
 const carpetJar = await get(carpetFile.url, 'bin')
 
+// Helios no baja las librerías del version.json de Fabric: hay que declararlas como submódulos
+// Library (ASM, mixin, intermediary...). El fabric-loader ya es el módulo principal.
+const mavenPath = name => {
+    const [group, artifact, version] = name.split(':')
+    return `${group.replaceAll('.', '/')}/${artifact}/${version}/${artifact}-${version}.jar`
+}
+const fabricLibraries = []
+for (const lib of profile.libraries.filter(l => !l.name.startsWith('net.fabricmc:fabric-loader:'))) {
+    const rel = mavenPath(lib.name)
+    const jar = await get(`${lib.url.replace(/\/?$/, '/')}${rel}`, 'bin')
+    fabricLibraries.push({ id: lib.name, name: lib.name, type: 'Library', artifact: await store(`lib/${rel}`, jar) })
+}
+
 await mkdir(repo, { recursive: true })
 await copyFile(join(here, '..', 'app', 'assets', 'images', 'SealCircle.png'), join(repo, 'server-icon.png'))
 
@@ -74,7 +87,7 @@ const distribution = {
                     name: 'Fabric (version.json)',
                     type: 'VersionManifest',
                     artifact: await store(`versions/${profile.id}/${profile.id}.json`, Buffer.from(JSON.stringify(profile, null, 2))),
-                }],
+                }, ...fabricLibraries],
             },
             {
                 id: `carpet:fabric-carpet:${carpet.version_number}`,

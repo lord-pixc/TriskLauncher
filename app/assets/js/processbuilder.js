@@ -525,7 +525,7 @@ class ProcessBuilder {
                             val = args[i].replace(argDiscovery, tempNativePath)
                             break
                         case 'launcher_name':
-                            val = args[i].replace(argDiscovery, 'Helios-Launcher')
+                            val = args[i].replace(argDiscovery, 'Trisk-Launcher')
                             break
                         case 'launcher_version':
                             val = args[i].replace(argDiscovery, this.launcherVersion)
@@ -719,6 +719,14 @@ class ProcessBuilder {
 
         const libArr = this.vanillaManifest.libraries
         fs.ensureDirSync(tempNativePath)
+
+        // Versiones nuevas (26.x) usan -Djava.library.path=${natives_directory}/java:
+        // los nativos tienen que quedar en esa subcarpeta para que LWJGL los encuentre.
+        const jvmArgs = this.vanillaManifest.arguments?.jvm ?? []
+        const nativeOutPath = jvmArgs.some(a => typeof a === 'string' && a.includes('${natives_directory}/java'))
+            ? path.join(tempNativePath, 'java')
+            : tempNativePath
+        fs.ensureDirSync(nativeOutPath)
         for(let i=0; i<libArr.length; i++){
             const lib = libArr[i]
             if(isLibraryCompatible(lib.rules, lib.natives)){
@@ -799,13 +807,13 @@ class ProcessBuilder {
 
                         const extractName = fileName.includes('/') ? fileName.substring(fileName.lastIndexOf('/')) : fileName
 
-                        // Extract the file.
+                        // Extract the file. Síncrono para que esté listo antes de lanzar el juego.
                         if(!shouldExclude){
-                            fs.writeFile(path.join(tempNativePath, extractName), zipEntries[i].getData(), (err) => {
-                                if(err){
-                                    logger.error('Error while extracting native library:', err)
-                                }
-                            })
+                            try {
+                                fs.writeFileSync(path.join(nativeOutPath, extractName), zipEntries[i].getData())
+                            } catch(err) {
+                                logger.error('Error while extracting native library:', err)
+                            }
                         }
 
                     }
