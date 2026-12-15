@@ -222,7 +222,7 @@ body, button {
     align-items: center;
     height: 100%;
     width: 100%;
-    background: rgba(0, 0, 0, 0.50);
+    background: var(--trisk-overlay);
 }
 
 #welcomeContent {
@@ -332,8 +332,8 @@ body, button {
     outline: none;
 }
 #welcomeButton:active {
-    color: #c7c7c7;
-    text-shadow: 0px 0px 20px #c7c7c7;
+    color: var(--trisk-gold);
+    text-shadow: 0px 0px 20px var(--trisk-gold);
 }
 #welcomeSVG {
     -webkit-transform: translate3d(0, 0, 0);
@@ -349,10 +349,10 @@ body, button {
     -webkit-filter: drop-shadow(0px 0px 2px #fff);
 }
 #welcomeButton:active #welcomeSVG .arrowLine {
-    stroke: #c7c7c7;
+    stroke: var(--trisk-gold);
 }
 #welcomeButton:active #welcomeSVG {
-    -webkit-filter: drop-shadow(0px 0px 2px #c7c7c7);
+    -webkit-filter: drop-shadow(0px 0px 2px var(--trisk-gold));
 }
 #welcomeButton:disabled #welcomeSVG .arrowLine {
     stroke: rgba(255, 255, 255, 0.75);
@@ -385,7 +385,7 @@ body, button {
     height: 100%;
     width: 100%;
     transition: filter 0.25s ease;
-    background: rgba(0, 0, 0, 0.50);
+    background: var(--trisk-overlay);
 }
 
 /* Login cancel button styles. */
@@ -634,8 +634,8 @@ body, button {
     outline: none;
 }
 #loginButton:active {
-    color: #c7c7c7;
-    text-shadow:  0px 0px 20px #c7c7c7;
+    color: var(--trisk-gold);
+    text-shadow:  0px 0px 20px var(--trisk-gold);
 }
 #loginSVG {
     -webkit-transform: translate3d(0, 0, 0);
@@ -651,10 +651,10 @@ body, button {
     -webkit-filter: drop-shadow(0px 0px 2px #fff);
 }
 #loginButton:active #loginSVG .arrowLine {
-    stroke: #c7c7c7;
+    stroke: var(--trisk-gold);
 }
 #loginButton:active #loginSVG {
-    -webkit-filter: drop-shadow(0px 0px 2px #c7c7c7);
+    -webkit-filter: drop-shadow(0px 0px 2px var(--trisk-gold));
 }
 #loginButton:disabled #loginSVG .arrowLine {
     stroke: rgba(255, 255, 255, 0.75);
@@ -887,7 +887,7 @@ body, button {
     height: 100%;
     width: 100%;
     transition: filter 0.25s ease;
-    background: rgba(0, 0, 0, 0.50);
+    background: var(--trisk-overlay);
 }
 
 #waitingContent {
@@ -966,7 +966,7 @@ body, button {
     height: 100%;
     width: 100%;
     transition: filter 0.25s ease;
-    background: rgba(0, 0, 0, 0.50);
+    background: var(--trisk-overlay);
 }
 
 #loginOptionsContent {
@@ -1053,7 +1053,7 @@ body, button {
     position: relative;
     height: 100%;
     display: flex;
-    background-color: rgba(0, 0, 0, 0.50);
+    background-color: var(--trisk-overlay);
     transition: background-color 0.25s cubic-bezier(.02, .01, .47, 1);
 }
 
@@ -1373,9 +1373,9 @@ body, button {
     transition: .4s;
 }
 input:checked + .toggleSwitchSlider {
-    background-color: rgb(31, 140, 11);
+    background-color: var(--trisk-gold);
     /* box-shadow: inset 2px 1px 20px black; */
-    border: 1px solid rgb(31, 140, 11);
+    border: 1px solid var(--trisk-gold);
 }
 input:checked + .toggleSwitchSlider:before {
     transform: translateX(15px);
@@ -2432,8 +2432,8 @@ input:checked + .toggleSwitchSlider:before {
     text-shadow: 0px 0px 20px white, 0px 0px 20px white, 0px 0px 20px white;
 }
 #settingsUpdateActionButton:active {
-    text-shadow: 0px 0px 20px #c7c7c7, 0px 0px 20px #c7c7c7, 0px 0px 20px #c7c7c7;
-    color: #c7c7c7;
+    text-shadow: 0px 0px 20px var(--trisk-gold), 0px 0px 20px var(--trisk-gold), 0px 0px 20px var(--trisk-gold);
+    color: var(--trisk-gold);
 }
 #settingsUpdateActionButton:disabled {
     pointer-events: none;
@@ -2605,8 +2605,8 @@ input:checked + .toggleSwitchSlider:before {
     text-shadow: 0px 0px 20px white;
 }
 #newsArticleTitle:active {
-    color: #c7c7c7;
-    text-shadow: 0px 0px 20px #c7c7c7;
+    color: var(--trisk-gold);
+    text-shadow: 0px 0px 20px var(--trisk-gold);
 }
 
 /* News meta container. */
@@ -2660,7 +2660,7 @@ input:checked + .toggleSwitchSlider:before {
     color: #e0e0e0;
 }
 #newsArticleComments:active {
-    color: #c7c7c7;
+    color: var(--trisk-gold);
 }
 
 /* Article content container (right). */
@@ -2721,8 +2721,8 @@ input:checked + .toggleSwitchSlider:before {
     text-shadow: 0px 0px 20px #ffffff, 0px 0px 20px #ffffff, 0px 0px 20px #ffffff;
 }
 .bbCodeSpoilerButton:active {
-    color: #c7c7c7;
-    text-shadow: 0px 0px 20px #c7c7c7, 0px 0px 20px #c7c7c7, 0px 0px 20px #c7c7c7;
+    color: var(--trisk-gold);
+    text-shadow: 0px 0px 20px var(--trisk-gold), 0px 0px 20px var(--trisk-gold), 0px 0px 20px var(--trisk-gold);
 }
 .bbCodeSpoilerText {
     display: none;
@@ -2779,11 +2779,11 @@ input:checked + .toggleSwitchSlider:before {
 }
 #newsNavigateLeft:active #newsNavigationLeftSVG .arrowLine,
 #newsNavigateRight:active #newsNavigationRightSVG .arrowLine {
-    stroke: #c7c7c7;
+    stroke: var(--trisk-gold);
 }
 #newsNavigateLeft:active #newsNavigationLeftSVG,
 #newsNavigateRight:active #newsNavigationRightSVG {
-    -webkit-filter: drop-shadow(0px 0px 2px #c7c7c7);
+    -webkit-filter: drop-shadow(0px 0px 2px var(--trisk-gold));
 }
 #newsNavigateLeft:disabled #newsNavigationLeftSVG .arrowLine,
 #newsNavigateRight:disabled #newsNavigationRightSVG .arrowLine {
@@ -2839,8 +2839,8 @@ input:checked + .toggleSwitchSlider:before {
     text-shadow: 0px 0px 20px white;
 }
 #newsErrorRetry:active {
-    color: #c7c7c7;
-    text-shadow: 0px 0px 20px #c7c7c7;
+    color: var(--trisk-gold);
+    text-shadow: 0px 0px 20px var(--trisk-gold);
 }
 
 /*******************************************************************************
@@ -3334,8 +3334,8 @@ input:checked + .toggleSwitchSlider:before {
     text-shadow: 0px 0px 20px #fff, 0px 0px 20px #fff;
 }
 #newsButton:active {
-    color: #c7c7c7;
-    text-shadow: 0px 0px 20px #c7c7c7, 0px 0px 20px #c7c7c7;
+    color: var(--trisk-gold);
+    text-shadow: 0px 0px 20px var(--trisk-gold), 0px 0px 20px var(--trisk-gold);
 }
 
 #newsButton:hover #newsButtonSVG,
@@ -3343,10 +3343,10 @@ input:checked + .toggleSwitchSlider:before {
     -webkit-filter: drop-shadow(0px 0px 2px #fff);
 }
 #newsButton:active #newsButtonSVG .arrowLine {
-    stroke: #c7c7c7;
+    stroke: var(--trisk-gold);
 }
 #newsButton:active #newsButtonSVG {
-    -webkit-filter: drop-shadow(0px 0px 2px #c7c7c7);
+    -webkit-filter: drop-shadow(0px 0px 2px var(--trisk-gold));
 }
 #newsButton:disabled #newsButtonSVG .arrowLine {
     stroke: rgba(255, 255, 255, 0.75);
@@ -3411,11 +3411,11 @@ input:checked + .toggleSwitchSlider:before {
     text-shadow: 0px 0px 20px #fff, 0px 0px 20px #fff;
 }
 #launch_button:active {
-    color: #c7c7c7;
-    text-shadow: 0px 0px 20px #c7c7c7, 0px 0px 20px #c7c7c7;
+    color: var(--trisk-gold);
+    text-shadow: 0px 0px 20px var(--trisk-gold), 0px 0px 20px var(--trisk-gold);
 }
 #launch_button:disabled {
-    color: #c7c7c7;
+    color: var(--trisk-gold);
     cursor: default;
     pointer-events: none;
 }
@@ -3465,8 +3465,8 @@ input:checked + .toggleSwitchSlider:before {
     text-shadow: 0px 0px 20px #fff, 0px 0px 20px #fff, 0px 0px 20px #fff;
 }
 #server_selection_button:active {
-    color: #c7c7c7;
-    text-shadow: 0px 0px 20px #c7c7c7, 0px 0px 20px #c7c7c7, 0px 0px 20px #c7c7c7;
+    color: var(--trisk-gold);
+    text-shadow: 0px 0px 20px var(--trisk-gold), 0px 0px 20px var(--trisk-gold), 0px 0px 20px var(--trisk-gold);
 }
 
 /* Progress bar styles. */
@@ -3510,7 +3510,7 @@ input:checked + .toggleSwitchSlider:before {
     justify-content: center;
     width: 100%;
     height: calc(100% - 22px);
-    background: rgba(0, 0, 0, 0.50);
+    background: var(--trisk-overlay);
 }
 
 /* Main overlay content. */
@@ -3792,7 +3792,7 @@ input:checked + .toggleSwitchSlider:before {
     line-height: 12px;
     height: 12px;
     border-radius: 2px;
-    background: rgba(31, 140, 11, 0.8);
+    background: rgba(214, 175, 63, 0.85);
     padding: 0px 2px;
 }
 
@@ -3965,4 +3965,91 @@ input:checked + .toggleSwitchSlider:before {
 /* Class which is applied when the spinner image is spinning. */
 .rotating {
     animation: rotating 10s linear infinite;
+}
+/*******************************************************************************
+ *                                                                             *
+ * Tema Triskcraft (colores de triskcraft-web)                                 *
+ *                                                                             *
+ ******************************************************************************/
+
+:root {
+    --trisk-gold: #d6af3f;
+    --trisk-green: #0f3127;
+    --trisk-mint: #1f4f3e;
+    --trisk-deep: #0b261e;
+    --trisk-overlay: rgba(11, 38, 30, 0.62);
+}
+
+::selection {
+    background: rgba(214, 175, 63, 0.45);
+}
+
+/* Barra de progreso del lanzamiento. */
+#launch_progress[value]::-webkit-progress-value {
+    background-color: var(--trisk-gold);
+}
+
+/* Botón JUGAR y selector de servidor. */
+#launch_button {
+    color: var(--trisk-gold);
+}
+#launch_button:hover,
+#launch_button:focus,
+#server_selection_button:hover,
+#server_selection_button:focus {
+    text-shadow: 0px 0px 20px rgba(214, 175, 63, 0.6);
+}
+
+/* Botones con borde (overlays y selección de cuenta). */
+#overlayAcknowledge,
+#accountSelectConfirm {
+    border-color: var(--trisk-gold);
+    color: var(--trisk-gold);
+}
+#overlayAcknowledge:hover,
+#overlayAcknowledge:focus,
+#accountSelectConfirm:hover,
+#accountSelectConfirm:focus {
+    background: rgba(214, 175, 63, 0.15);
+}
+
+/* Ventanas emergentes con fondo verde Triskcraft. */
+#overlayContent {
+    background: linear-gradient(135deg, rgba(15, 49, 39, 0.92), rgba(31, 79, 62, 0.92));
+    border: 1px solid rgba(214, 175, 63, 0.35);
+    border-radius: 12px;
+}
+
+/* Opciones de login. */
+.loginOptionButton {
+    border-color: rgba(214, 175, 63, 0.45);
+}
+.loginOptionButton:hover,
+.loginOptionButton:focus {
+    background: rgba(214, 175, 63, 0.15);
+}
+
+/* Navegación de ajustes. */
+.settingsNavItem[selected] {
+    color: var(--trisk-gold);
+}
+.settingsNavDivider {
+    border-color: rgba(214, 175, 63, 0.35);
+}
+
+/* Barra deslizante de RAM. */
+.rangeSliderTrack {
+    background: var(--trisk-gold);
+}
+
+/* Enlaces. */
+#newsArticleContentScrollable a,
+.settingsChangelogText a,
+#loginForm a {
+    color: var(--trisk-gold);
+}
+
+/* Triskcraft no tiene Instagram: se oculta ese ícono. */
+#instagramURL {
+    display: none;
 }
