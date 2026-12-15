@@ -4,6 +4,8 @@
 //   npm run distro:local                                   → Carpet más nuevo (define la versión de MC)
 //   npm run distro:local -- --mc 1.21.1 --mods mods.zip    → los mods de una carpeta o .zip
 //   [-- --port 8080]
+//   [-- --server host:puerto]                              → servidor de Minecraft (por defecto localhost:25565)
+//   [-- --url https://dominio/trisk]                       → URL pública donde se va a servir dev/repo
 //
 // Con --mods: cada *.jar entra como mod obligatorio y cada *.jar.disabled como mod opcional
 // apagado (se puede activar desde Ajustes → Mods).
@@ -24,9 +26,12 @@ const { values: args } = parseArgs({
         mc: { type: 'string' },
         mods: { type: 'string' },
         port: { type: 'string', default: '8080' },
+        server: { type: 'string', default: 'localhost:25565' },
+        url: { type: 'string' },
     },
 })
-const base = `http://localhost:${args.port}`
+const base = (args.url ?? `http://localhost:${args.port}`).replace(/\/+$/, '')
+const isLocalServer = /^(localhost|127\.)/.test(args.server)
 
 if (args.mods && !args.mc) throw new Error('Con --mods hay que indicar la versión: --mc 1.21.1')
 
@@ -146,14 +151,14 @@ const distribution = {
     rss: '',
     servers: [{
         id: `triskcraft-dev-${mc}`,
-        name: 'Triskcraft (pruebas locales)',
-        description: `Servidor de prueba: Fabric ${mc} desde localhost.`,
+        name: isLocalServer ? 'Triskcraft (pruebas locales)' : 'Triskcraft',
+        description: isLocalServer ? `Servidor de prueba: Fabric ${mc} desde localhost.` : `Triskcraft · Fabric ${mc}`,
         icon: `${base}/server-icon.png`,
         version: '1.0.0',
-        address: 'localhost:25565',
+        address: args.server,
         minecraftVersion: mc,
         mainServer: true,
-        autoconnect: false,
+        autoconnect: !isLocalServer,
         javaOptions: { supported: `>=${javaMajor}`, suggestedMajor: javaMajor },
         modules: [
             {
