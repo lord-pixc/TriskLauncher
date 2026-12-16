@@ -40,10 +40,17 @@ const isLocalServer = /^(localhost|127\.)/.test(args.server)
 
 if (args.mods && !args.mc) throw new Error('Con --mods hay que indicar la versión: --mc 1.21.1')
 
-async function get(url, as = 'json') {
-    const res = await fetch(url, { headers: { 'User-Agent': 'TriskLauncher-dev' } })
-    if (!res.ok) throw new Error(`${res.status} al bajar ${url}`)
-    return as === 'json' ? res.json() : Buffer.from(await res.arrayBuffer())
+async function get(url, as = 'json', tries = 4) {
+    try {
+        const res = await fetch(url, { headers: { 'User-Agent': 'TriskLauncher-dev' } })
+        if (!res.ok) throw new Error(`${res.status} al bajar ${url}`)
+        return as === 'json' ? await res.json() : Buffer.from(await res.arrayBuffer())
+    } catch (err) {
+        if (tries <= 1) throw err
+        console.log(`  (reintento: ${url})`)
+        await new Promise(r => setTimeout(r, 2000))
+        return get(url, as, tries - 1)
+    }
 }
 
 // Guarda el archivo en dev/repo/<rel> y devuelve el artifact para el distribution.json.
@@ -296,7 +303,7 @@ const distribution = {
     version: '1.0.0',
     rss: '',
     servers: [{
-        id: `triskcraft-dev-${mc}`,
+        id: isLocalServer ? `triskcraft-dev-${mc}` : 'triskcraft',
         name: isLocalServer ? 'Triskcraft (pruebas locales)' : 'Triskcraft',
         description: isLocalServer ? `Servidor de prueba: Fabric ${mc} desde localhost.` : `Triskcraft · Fabric ${mc}`,
         icon: `${base}/server-icon.png`,

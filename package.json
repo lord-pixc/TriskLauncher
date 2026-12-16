@@ -19,7 +19,8 @@
     "dist:win": "npm run dist -- -w",
     "dist:mac": "npm run dist -- -m",
     "dist:linux": "npm run dist -- -l",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "distro:publish": "bash dev/publish-distro.sh"
   },
   "engines": {
     "node": "22.x.x"

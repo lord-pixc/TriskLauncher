@@ -46,6 +46,12 @@ class ProcessBuilder {
      */
     build(){
         fs.ensureDirSync(this.gameDir)
+        // Primer arranque: sin options.txt, Minecraft abre la pantalla de bienvenida de accesibilidad
+        // y no hace la conexión automática al servidor. Solo se crea si no existe.
+        const optionsFile = path.join(this.gameDir, 'options.txt')
+        if(!fs.existsSync(optionsFile)){
+            fs.writeFileSync(optionsFile, 'onboardAccessibility:false\r\n')
+        }
         const tempNativePath = path.join(os.tmpdir(), ConfigManager.getTempNativeFolder(), crypto.pseudoRandomBytes(16).toString('hex'))
         process.throwDeprecation = true
         this.setupLiteLoader()
