@@ -57,6 +57,26 @@ function getCurrentView(){
     return currentView
 }
 
+// Carrusel de fondos: cada BACKGROUND_INTERVAL pasa al siguiente con un fundido (transition en app.ejs).
+// La imagen se precarga antes de cambiarla para que no parpadee.
+const BACKGROUND_INTERVAL = 8000
+let backgroundCarousel = null
+function startBackgroundCarousel(){
+    const count = Number(document.body.getAttribute('bkcount')) || 0
+    if(count < 2 || backgroundCarousel != null) return
+    let current = Number(document.body.getAttribute('bkid')) || 0
+    backgroundCarousel = setInterval(() => {
+        const next = (current + 1) % count
+        const src = `assets/images/backgrounds/${next}.jpg`
+        const img = new Image()
+        img.onload = () => {
+            document.body.style.backgroundImage = `url('${src}')`
+            current = next
+        }
+        img.src = src
+    }, BACKGROUND_INTERVAL)
+}
+
 async function showMainUI(data){
 
     if(!isDev){
@@ -70,6 +90,7 @@ async function showMainUI(data){
     setTimeout(() => {
         document.getElementById('frameBar').style.backgroundColor = 'rgba(15, 49, 39, 0.75)'
         document.body.style.backgroundImage = `url('assets/images/backgrounds/${document.body.getAttribute('bkid')}.jpg')`
+        startBackgroundCarousel()
         $('#main').show()
 
         const isLoggedIn = Object.keys(ConfigManager.getAuthAccounts()).length > 0
