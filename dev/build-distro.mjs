@@ -12,9 +12,11 @@
 //                                                            dependencias nuevas, baja de versión si dos mods
 //                                                            chocan y saca los que no tienen versión para esa MC
 //   [-- --keep litematica --keep sodium]                   → con --update, no tocar esos mods (id de Fabric)
+//   [-- --optional carpet] [-- --required sodium]          → fuerza si un mod es opcional u obligatorio
+//                                                            (por defecto todo opcional menos librerías y SERVER_COMPANIONS)
 //
-// Con --mods: cada *.jar entra como mod obligatorio y cada *.jar.disabled como mod opcional
-// apagado (se puede activar desde Ajustes → Mods).
+// Con --mods: los mods entran opcionales (prendidos) salvo librerías y los que acompañan al servidor;
+// cada *.jar.disabled, opcional apagado. Se eligen desde Ajustes → Mods (ver modModules).
 import { createHash } from 'node:crypto'
 import { mkdir, writeFile, copyFile, readdir, readFile, rm, stat } from 'node:fs/promises'
 import { createRequire } from 'node:module'
@@ -36,6 +38,8 @@ const { values: args } = parseArgs({
         url: { type: 'string' },
         update: { type: 'boolean', default: false },
         keep: { type: 'string', multiple: true, default: [] },
+        optional: { type: 'string', multiple: true, default: [] },
+        required: { type: 'string', multiple: true, default: [] },
     },
 })
 const base = (args.url ?? `http://localhost:${args.port}`).replace(/\/+$/, '')
@@ -292,6 +296,87 @@ async function updateMods(mods, mc, builtin) {
     return out.map(m => ({ file: m.file + (m.disabled ? '.disabled' : ''), data: m.data }))
 }
 
+// Mods que acompañan a los del servidor: obligatorios para todos (sumar con --required <id>).
+const SERVER_COMPANIONS = ['carpet', 'carpet-tis-addition', 'carpet-shadow-legacy', 'syncmatica', 'yet-another-minecraft-bingo']
+
+// Módulos FabricMod para Helios. Todo mod es opcional (prendido por defecto, se apaga en Ajustes →
+// Mods) salvo las librerías y SERVER_COMPANIONS. Librería: en Modrinth es solo "library", o algún
+// mod del paquete la necesita y es librería o no es solo de cliente (Sodium, que Iris necesita, sigue
+// opcional). Un opcional que depende de otro opcional va anidado adentro (Iris dentro de Sodium): si
+// se apaga el de arriba, se apagan los de adentro. Un *.jar.disabled queda opcional y apagado.
+// --optional / --required <id de Fabric> fuerzan la clasificación.
+async function modModules(mods) {
+    const sha1 = d => createHash('sha1').update(d).digest('hex')
+    const H = { 'User-Agent': 'TriskLauncher-dev', 'Content-Type': 'application/json' }
+    const byHash = await (await fetch('https://api.modrinth.com/v2/version_files', { method: 'POST', headers: H, body: JSON.stringify({ hashes: mods.map(m => sha1(m.data)), algorithm: 'sha1' }) })).json()
+    const pids = [...new Set(Object.values(byHash).map(v => v.project_id))]
+    const projects = new Map((pids.length ? await get(`https://api.modrinth.com/v2/projects?ids=${encodeURIComponent(JSON.stringify(pids))}`) : []).map(p => [p.id, p]))
+
+    const items = mods.map(({ file, data }) => {
+        const json = modJson(data) ?? {}
+        const disabled = file.endsWith('.disabled')
+        const jarName = disabled ? file.slice(0, -'.disabled'.length) : file
+        const project = projects.get(byHash[sha1(data)]?.project_id)
+        return { file, data, json, disabled, jarName, project, id: json.id ?? jarName.replace(/\.jar$/, '') }
+    })
+    const ids = new Set(items.map(i => i.id))
+    const needed = new Set(items.flatMap(i => Object.keys(i.json.depends ?? {})).filter(d => ids.has(d)))
+    // Modrinth también declara dependencias obligatorias que el fabric.mod.json no (Bingo → YACL).
+    const requiredProjects = new Set(Object.values(byHash).flatMap(v => v.dependencies ?? [])
+        .filter(d => d.dependency_type === 'required').map(d => d.project_id))
+    for (const it of items) if (it.project && requiredProjects.has(it.project.id)) needed.add(it.id)
+    const required = [...SERVER_COMPANIONS, ...args.required]
+    for (const it of items) {
+        const clientOnly = it.json.environment === 'client' || it.project?.server_side === 'unsupported'
+        const cats = it.project?.categories ?? []
+        const library = cats.length > 0 && cats.every(c => c === 'library') ||
+            needed.has(it.id) && (cats.includes('library') || !clientOnly)
+        it.optional = it.disabled || args.optional.includes(it.id) || (!library && !required.includes(it.id) && it.json.environment !== 'server')
+    }
+    // Lo que necesita un mod obligatorio también es obligatorio (si no, apagarlo rompería el juego).
+    for (let changed = true; changed;) {
+        changed = false
+        for (const it of items.filter(i => !i.optional)) {
+            for (const dep of Object.keys(it.json.depends ?? {})) {
+                const d = items.find(i => i.id === dep)
+                if (d?.optional && !d.disabled) { d.optional = false; changed = true; console.log(`  ● ${d.id}: obligatorio porque lo necesita ${it.id}`) }
+            }
+        }
+    }
+
+    const usedIds = new Set()
+    const module = async it => {
+        // Id estable (id de Fabric, no el nombre del archivo) para que la elección del jugador
+        // sobreviva a las actualizaciones. Helios exige un id Maven válido.
+        let slug = it.id.toLowerCase().replace(/[^a-z0-9._-]+/g, '-')
+        while (usedIds.has(slug)) slug += '-x'
+        usedIds.add(slug)
+        // La versión va en el id para que Ajustes → Mods la muestre; Helios guarda la elección sin ella.
+        const version = String(it.json.version ?? '1').replace(/[^A-Za-z0-9._-]+/g, '-')
+        return {
+            id: `trisk.mods:${slug}:${version}@jar`,
+            name: it.json.name ?? it.jarName,
+            type: 'FabricMod',
+            required: it.optional ? { value: false, def: !it.disabled } : { value: true },
+            artifact: { ...await store(`mods/${it.jarName}`, it.data), path: it.jarName },
+        }
+    }
+    // Padre de cada opcional: el primer opcional del que depende (si hay).
+    const byId = new Map(items.map(i => [i.id, i]))
+    const parentOf = it => it.optional ? Object.keys(it.json.depends ?? {}).map(d => byId.get(d)).find(p => p?.optional && p !== it) : undefined
+    const built = new Map()
+    for (const it of items) built.set(it, await module(it))
+    const top = []
+    for (const it of items) {
+        const p = parentOf(it)
+        if (p && parentOf(p) !== it) (built.get(p).subModules ??= []).push(built.get(it))
+        else top.push(built.get(it))
+    }
+    for (const it of items) if (it.optional) console.log(`  ○ ${it.id}${parentOf(it) ? ` (dentro de ${parentOf(it).id})` : ''}${it.disabled ? ' (apagado)' : ''}`)
+    return top
+}
+const flat = ms => ms.flatMap(m => [m, ...flat(m.subModules ?? [])])
+
 await rm(repo, { recursive: true, force: true })
 await mkdir(repo, { recursive: true })
 
@@ -312,25 +397,10 @@ if (args.mods) {
     let mods = (await readMods(args.mods)).sort((a, b) => a.file.localeCompare(b.file))
     if (mods.length === 0) throw new Error(`No encontré mods (.jar) en ${args.mods}`)
     if (args.update) mods = (await updateMods(mods, mc, { ...Object.fromEntries(modInfo(loaderJar)?.provided ?? []), minecraft: mc, java: String(javaMajor), fabricloader: loader })).sort((a, b) => a.file.localeCompare(b.file))
-    const usedIds = new Set()
-    for (const { file, data } of mods) {
-        const disabled = file.endsWith('.disabled')
-        const jarName = disabled ? file.slice(0, -'.disabled'.length) : file
-        // Helios exige un id Maven válido; el archivo conserva su nombre con artifact.path.
-        let slug = jarName.replace(/\.jar$/, '').toLowerCase().replace(/[^a-z0-9._-]+/g, '-')
-        while (usedIds.has(slug)) slug += '-x'
-        usedIds.add(slug)
-        const artifact = await store(`mods/${jarName}`, data)
-        modules.push({
-            id: `trisk.mods:${slug}:1@jar`,
-            name: modName(data, jarName),
-            type: 'FabricMod',
-            required: disabled ? { value: false, def: false } : { value: true },
-            artifact: { ...artifact, path: jarName },
-        })
-    }
-    const off = modules.filter(m => !m.required.value).length
-    summary = `${modules.length} mods (${off} opcionales apagados)`
+    modules.push(...await modModules(mods))
+    const all = flat(modules)
+    const opt = all.filter(m => !m.required.value)
+    summary = `${all.length} mods (${opt.length} opcionales, ${opt.filter(m => !m.required.def).length} de ellos apagados)`
 } else {
     // Carpet estable más nuevo (o el de la versión pedida) define la versión de Minecraft.
     const carpetVersions = await get('https://api.modrinth.com/v2/project/carpet/version?loaders=%5B%22fabric%22%5D')
