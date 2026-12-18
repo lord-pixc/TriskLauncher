@@ -21,7 +21,8 @@
     "dist:linux": "npm run dist -- -l",
     "lint": "eslint .",
     "distro:publish": "bash dev/publish-distro.sh",
-    "release": "bash dev/release.sh"
+    "release": "bash dev/release.sh",
+    "news": "node dev/news.mjs"
   },
   "engines": {
     "node": "22.x.x"

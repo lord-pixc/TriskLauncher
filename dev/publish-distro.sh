@@ -9,8 +9,9 @@ MC_SERVER="${TRISK_SERVER:-51.222.244.183:25565}"
 cd "$(dirname "$0")/.."
 
 node dev/build-distro.mjs --server "$MC_SERVER" --url "$URL" "$@"
+# news/ lo maneja `npm run news` (no se borra acá).
 # Primero los mods y librerías, al final el distribution.json: así nadie lee una lista que apunta
 # a archivos que todavía no subieron.
-rsync -az --delete --exclude distribution.json dev/repo/ "$HOST:/srv/trisk/"
+rsync -az --delete --exclude distribution.json --exclude /news/ dev/repo/ "$HOST:/srv/trisk/"
 rsync -az dev/repo/distribution.json "$HOST:/srv/trisk/distribution.json"
 echo "Publicado: $URL/distribution.json"

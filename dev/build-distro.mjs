@@ -440,7 +440,7 @@ await copyFile(join(here, '..', 'app', 'assets', 'images', 'SealCircle.png'), jo
 
 const distribution = {
     version: '1.0.0',
-    rss: '',
+    rss: `${base}/news/news.xml`,
     servers: [{
         id: isLocalServer ? `triskcraft-dev-${mc}` : 'triskcraft',
         name: isLocalServer ? 'Triskcraft (pruebas locales)' : 'Triskcraft',

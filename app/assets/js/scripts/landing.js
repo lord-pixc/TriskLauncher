@@ -850,7 +850,7 @@ async function initNews(){
         const lN = newsArr[0]
         const cached = ConfigManager.getNewsCache()
         let newHash = await digestMessage(lN.content)
-        let newDate = new Date(lN.date)
+        let newDate = new Date(lN.pubDate)
         let isNew = false
 
         if(cached.date != null && cached.content != null){
@@ -936,11 +936,15 @@ document.addEventListener('keydown', (e) => {
  */
 function displayArticle(articleObject, index){
     newsArticleTitle.innerHTML = articleObject.title
-    newsArticleTitle.href = articleObject.link
-    newsArticleAuthor.innerHTML = 'by ' + articleObject.author
+    // Sin enlace, el título no es clickeable (un href vacío recargaría la ventana).
+    if(articleObject.link) newsArticleTitle.href = articleObject.link
+    else newsArticleTitle.removeAttribute('href')
+    newsArticleAuthor.innerHTML = articleObject.author ? 'por ' + articleObject.author : ''
     newsArticleDate.innerHTML = articleObject.date
     newsArticleComments.innerHTML = articleObject.comments
     newsArticleComments.href = articleObject.commentsLink
+    // Sin comentarios en el feed (las noticias de Trisk no tienen), no se muestra el contador.
+    newsArticleComments.style.display = articleObject.comments ? '' : 'none'
     newsArticleContentScrollable.innerHTML = '<div id="newsArticleContentWrapper"><div class="newsArticleSpacerTop"></div>' + articleObject.content + '<div class="newsArticleSpacerBot"></div></div>'
     Array.from(newsArticleContentScrollable.getElementsByClassName('bbCodeSpoilerButton')).forEach(v => {
         v.onclick = () => {
@@ -979,11 +983,12 @@ async function loadNews(){
                     const el = $(items[i])
 
                     // Resolve date.
-                    const date = new Date(el.find('pubDate').text()).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: 'numeric'})
+                    const pubDate = el.find('pubDate').text()
+                    const date = new Date(pubDate).toLocaleDateString('es', {month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: 'numeric'})
 
-                    // Resolve comments.
-                    let comments = el.find('slash\\:comments').text() || '0'
-                    comments = comments + ' Comment' + (comments === '1' ? '' : 's')
+                    // Resolve comments (solo si el feed los trae).
+                    let comments = el.find('slash\\:comments').text()
+                    if(comments) comments = comments + (comments === '1' ? ' comentario' : ' comentarios')
 
                     // Fix relative links in content.
                     let content = el.find('content\\:encoded').text()
@@ -1003,6 +1008,7 @@ async function loadNews(){
                             link,
                             title,
                             date,
+                            pubDate,
                             author,
                             content,
                             comments,
