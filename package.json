@@ -20,7 +20,8 @@
     "dist:mac": "npm run dist -- -m",
     "dist:linux": "npm run dist -- -l",
     "lint": "eslint .",
-    "distro:publish": "bash dev/publish-distro.sh"
+    "distro:publish": "bash dev/publish-distro.sh",
+    "release": "bash dev/release.sh"
   },
   "engines": {
     "node": "22.x.x"

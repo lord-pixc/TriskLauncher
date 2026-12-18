@@ -1,6 +1,6 @@
 appId: 'trisklauncher'
 productName: 'Trisk Launcher'
-artifactName: '${productName}-setup-${version}.${ext}'
+artifactName: 'Trisk-Launcher-setup-${version}.${ext}'
 
 copyright: 'Copyright © 2026 lord-pixc. Basado en Helios Launcher © Daniel Scalzi'
 
@@ -33,7 +33,7 @@ mac:
       arch:
         - 'x64'
         - 'arm64'
-  artifactName: '${productName}-setup-${version}-${arch}.${ext}'
+  artifactName: 'Trisk-Launcher-setup-${version}-${arch}.${ext}'
   category: 'public.app-category.games'
 
 # Linux Configuration
@@ -45,6 +45,14 @@ linux:
   description: 'Launcher del servidor técnico Trisk. Descarga Fabric, mods y configuración automáticamente.'
   category: 'Game'
 
+
+# Actualizaciones: cada versión se publica en GitHub Releases (ver .github/workflows/release.yml).
+# El launcher instalado lee de ahí el latest.yml y se actualiza solo.
+publish:
+  provider: 'github'
+  owner: 'lord-pixc'
+  repo: 'TriskLauncher'
+  releaseType: 'draft'
 
 directories:
   buildResources: 'build'
