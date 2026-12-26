@@ -552,6 +552,15 @@ async function dlAsync(login = true) {
     const versionData = await mojangIndexProcessor.getVersionJson()
 
     if(login) {
+        // The token may have expired since the launcher was opened (or was never
+        // checked in dev mode). Refresh it now so the server doesn't reject the session.
+        setLaunchDetails(Lang.queryJS('landing.dlAsync.validatingAccount'))
+        if(!await validateSelectedAccount()) {
+            loggerLaunchSuite.warn('Selected account could not be validated, aborting launch.')
+            toggleLaunchArea(false)
+            return
+        }
+
         const authUser = ConfigManager.getSelectedAccount()
         loggerLaunchSuite.info(`Sending selected account (${authUser.displayName}) to ProcessBuilder.`)
         let pb = new ProcessBuilder(serv, versionData, modLoaderData, authUser, remote.app.getVersion())
